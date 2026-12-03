@@ -19,7 +19,6 @@ app.get('/', (_req, res) => {
         statusCode: 200,
         success: true,
         message: 'EventHive API is running',
-        data: null
     });
 });
 

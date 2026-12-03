@@ -486,6 +486,7 @@ Send `GET http://localhost:3000/` to check that the API is running. Use `http://
     "errors": [{ "field": "tickets_booked", "message": "Must be at least 1" }]
   }
   ```
+  > Signup and login return validation details in the `message` field.
   > Business-rule failures (for example sold out, or deletion blocked) return a clear `message` such as `"Insufficient available seats for this event"`. The `errors` array is optional for them. Never expose stack traces or raw SQL errors.
 - **HTTP Status Codes Reference:**
   - `200 OK`: Successful `GET`, `PATCH`, `DELETE` requests.
