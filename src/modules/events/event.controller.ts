@@ -1,13 +1,95 @@
 import type { RequestHandler } from 'express';
+import type { IAuthUser } from '../../types/index.js';
 import AppError from '../../utils/AppError.js';
-import sendResponse from '../../utils/sendResponse.js';
 import { eventService } from './event.service.js';
 
 const MAX_POSTGRES_INTEGER = 2_147_483_647;
 
-const createEvent: RequestHandler = async (req, res) => {
-    const input = readEventBody(req.body);
-    const payload = {
+const createEvent: RequestHandler = async (req, res, next) => {
+    try {
+        const payload = readEventInput(req.body);
+        const result = await eventService.createEvent(payload, req.user!.id);
+
+        res.status(201).send({
+            success: true,
+            message: 'Event created successfully',
+            data: result
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const getAllEvents: RequestHandler = async (req, res, next) => {
+    try {
+        const search = req.query.search;
+        if (search !== undefined && (typeof search !== 'string' || search.includes('\0'))) {
+            throw invalidEventField('search', 'Must be a search string');
+        }
+
+        const result = await eventService.getAllEvents(search);
+
+        res.status(200).send({
+            success: true,
+            message: 'Events retrieved successfully',
+            data: result
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const getSingleEvent: RequestHandler = async (req, res, next) => {
+    try {
+        const id = readEventId(req.params.id);
+        const result = await eventService.getSingleEvent(id);
+
+        res.status(200).send({
+            success: true,
+            message: 'Event retrieved successfully',
+            data: result
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const updateSingleEvent: RequestHandler = async (req, res, next) => {
+    try {
+        const id = readEventId(req.params.id);
+        const user = req.user!;
+        const payload = await readEventUpdate(req.body, id, user);
+        const result = await eventService.updateSingleEvent(id, payload, user);
+
+        res.status(200).send({
+            success: true,
+            message: 'Event updated successfully',
+            data: result
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const deleteEvent: RequestHandler = async (req, res, next) => {
+    try {
+        const id = readEventId(req.params.id);
+        await eventService.deleteEvent(id, req.user!);
+
+        res.status(200).send({
+            success: true,
+            message: 'Event deleted successfully',
+            data: null
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const readEventInput = (body: unknown) => {
+    const input = readEventBody(body);
+
+    return {
         title: readEventText('title', input.title),
         description: readEventText('description', input.description),
         category: readEventText('category', input.category),
@@ -16,52 +98,11 @@ const createEvent: RequestHandler = async (req, res) => {
         total_seats: readTotalSeats(input.total_seats),
         price: readPrice(input.price)
     };
-    const organizerId = req.user!.id;
-    const event = await eventService.createEvent(payload, organizerId);
-
-    sendResponse(res, {
-        statusCode: 201,
-        success: true,
-        message: 'Event created successfully',
-        data: event
-    });
 };
 
-const getAllEvents: RequestHandler = async (req, res) => {
-    const search = req.query.search;
-    if (search !== undefined && (typeof search !== 'string' || search.includes('\0'))) {
-        throw invalidEventField('search', 'Must be a search string');
-    }
-
-    const events = await eventService.getAllEvents(search);
-
-    sendResponse(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Events retrieved successfully',
-        data: events
-    });
-};
-
-const getSingleEvent: RequestHandler = async (req, res) => {
-    const id = readEventId(req.params.id);
-    const event = await eventService.getSingleEvent(id);
-
-    sendResponse(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Event retrieved successfully',
-        data: event
-    });
-};
-
-const updateSingleEvent: RequestHandler = async (req, res) => {
-    const id = readEventId(req.params.id);
-    const user = req.user!;
-    let payload: ReturnType<typeof readEventUpdate>;
-
+const readEventUpdate = async (body: unknown, id: number, user: IAuthUser) => {
     try {
-        payload = readEventUpdate(req.body);
+        return readUpdatedFields(body);
     } catch (error) {
         // Report missing events or denied access before reporting invalid fields.
         if (error instanceof AppError) {
@@ -69,30 +110,9 @@ const updateSingleEvent: RequestHandler = async (req, res) => {
         }
         throw error;
     }
-
-    const event = await eventService.updateSingleEvent(id, payload, user);
-
-    sendResponse(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Event updated successfully',
-        data: event
-    });
 };
 
-const deleteEvent: RequestHandler = async (req, res) => {
-    const id = readEventId(req.params.id);
-    await eventService.deleteEvent(id, req.user!);
-
-    sendResponse(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Event deleted successfully',
-        data: null
-    });
-};
-
-const readEventUpdate = (body: unknown) => {
+const readUpdatedFields = (body: unknown) => {
     const input = readEventBody(body);
     const payload: Parameters<typeof eventService.updateSingleEvent>[1] = {};
 

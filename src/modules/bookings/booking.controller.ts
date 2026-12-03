@@ -1,91 +1,96 @@
 import type { RequestHandler } from 'express';
 import AppError from '../../utils/AppError.js';
-import sendResponse from '../../utils/sendResponse.js';
 import { bookingService } from './booking.service.js';
 
 const MAX_POSTGRES_INTEGER = 2_147_483_647;
 
-const createBooking: RequestHandler = async (req, res) => {
-    const payload = req.body;
-    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+const createBooking: RequestHandler = async (req, res, next) => {
+    try {
+        const payload = readBookingInput(req.body);
+        const result = await bookingService.createBooking(payload, req.user!.id);
+
+        res.status(201).send({
+            success: true,
+            message: 'Tickets booked successfully',
+            data: result
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const getAllBookings: RequestHandler = async (req, res, next) => {
+    try {
+        const result = await bookingService.getAllBookings(req.user!.id);
+
+        res.status(200).send({
+            success: true,
+            message: 'Bookings retrieved successfully',
+            data: result
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const cancelBooking: RequestHandler = async (req, res, next) => {
+    try {
+        const id = readBookingId(req.params.id);
+        const result = await bookingService.cancelBooking(id, req.user!.id);
+
+        res.status(200).send({
+            success: true,
+            message: 'Booking cancelled successfully',
+            data: result
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const readBookingInput = (body: unknown) => {
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
         throw invalidBookingField('body', 'Must be a JSON object');
     }
 
-    const bookingInput = {
-        event_id: readBookingInteger(payload.event_id, 'event_id'),
-        tickets_booked: readBookingInteger(payload.tickets_booked, 'tickets_booked')
-    };
-    const booking = await bookingService.createBooking(bookingInput, req.user!.id);
+    const { event_id, tickets_booked } = body as { event_id?: unknown; tickets_booked?: unknown };
 
-    sendResponse(res, {
-        statusCode: 201,
-        success: true,
-        message: 'Tickets booked successfully',
-        data: booking
-    });
+    if (typeof event_id !== 'number' || !Number.isInteger(event_id)) {
+        throw invalidBookingField('event_id', 'Must be an integer');
+    }
+    if (event_id < 1) {
+        throw invalidBookingField('event_id', 'Must be at least 1');
+    }
+    if (event_id > MAX_POSTGRES_INTEGER) {
+        throw invalidBookingField('event_id', `Must be at most ${MAX_POSTGRES_INTEGER}`);
+    }
+
+    if (typeof tickets_booked !== 'number' || !Number.isInteger(tickets_booked)) {
+        throw invalidBookingField('tickets_booked', 'Must be an integer');
+    }
+    if (tickets_booked < 1) {
+        throw invalidBookingField('tickets_booked', 'Must be at least 1');
+    }
+    if (tickets_booked > MAX_POSTGRES_INTEGER) {
+        throw invalidBookingField('tickets_booked', `Must be at most ${MAX_POSTGRES_INTEGER}`);
+    }
+
+    return { event_id, tickets_booked };
 };
 
-const getAllBookings: RequestHandler = async (req, res) => {
-    const rows = await bookingService.getAllBookings(req.user!.id);
-    const bookings = rows.map((booking) => ({
-        id: booking.id,
-        event: {
-            id: booking.event_id,
-            title: booking.title,
-            date: booking.date,
-            location: booking.location
-        },
-        tickets_booked: booking.tickets_booked,
-        total_price: booking.total_price,
-        status: booking.status,
-        created_at: booking.created_at
-    }));
-
-    sendResponse(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Bookings retrieved successfully',
-        data: bookings
-    });
-};
-
-const cancelBooking: RequestHandler = async (req, res) => {
-    const { id } = req.params;
-    const bookingId = Number(id);
-    if (typeof id !== 'string' || !/^\d+$/.test(id) || bookingId < 1 || bookingId > MAX_POSTGRES_INTEGER) {
-        throw invalidBookingField('id', 'Must be a positive integer');
+const readBookingId = (value: unknown) => {
+    if (typeof value === 'string' && /^\d+$/.test(value)) {
+        const id = Number(value);
+        if (id >= 1 && id <= MAX_POSTGRES_INTEGER) {
+            return id;
+        }
     }
 
-    const booking = await bookingService.cancelBooking(bookingId, req.user!.id);
-
-    sendResponse(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Booking cancelled successfully',
-        data: booking
-    });
-};
-
-const readBookingInteger = (value: unknown, field: string) => {
-    if (typeof value !== 'number' || !Number.isInteger(value)) {
-        throw invalidBookingField(field, 'Must be an integer');
-    }
-    if (value < 1) {
-        throw invalidBookingField(field, 'Must be at least 1');
-    }
-    if (value > MAX_POSTGRES_INTEGER) {
-        throw invalidBookingField(field, `Must be at most ${MAX_POSTGRES_INTEGER}`);
-    }
-
-    return value;
+    throw invalidBookingField('id', 'Must be a positive integer');
 };
 
 const invalidBookingField = (field: string, message: string) => {
     return new AppError(400, 'Validation Error', [{ field, message }]);
 };
 
-export const bookingController = {
-    createBooking,
-    getAllBookings,
-    cancelBooking
-};
+export const bookingController = { createBooking, getAllBookings, cancelBooking };

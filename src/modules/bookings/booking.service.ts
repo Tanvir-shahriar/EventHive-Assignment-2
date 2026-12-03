@@ -72,7 +72,15 @@ const getAllBookings = async (attendeeId: number) => {
         ORDER BY bookings.created_at DESC, bookings.id DESC
     `, [attendeeId]);
 
-    return result.rows;
+    return result.rows.map((row) => {
+        const { id, event_id, title, date, location, ...booking } = row;
+
+        return {
+            id,
+            event: { id: event_id, title, date, location },
+            ...booking
+        };
+    });
 };
 
 const cancelBooking = async (id: number, attendeeId: number) => {

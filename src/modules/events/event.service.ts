@@ -72,20 +72,18 @@ const getSingleEvent = async (id: number) => {
 const updateSingleEvent = async (id: number, payload: Partial<Parameters<typeof createEvent>[0]>, user: IAuthUser) => {
     const { title, description, category, date, location, total_seats, price } = payload;
     const client = await pool.connect();
-    let committed = false;
+    let discardClient = false;
 
     try {
         await client.query('BEGIN');
-        // Lock the event and keep its exact timestamp for partial updates.
-        const eventResult = await client.query<IEvent & { saved_date: string }>(`
-            SELECT events.*, CAST(date AS TEXT) AS saved_date
-            FROM events
-            WHERE id = $1
-            FOR UPDATE
-        `, [id]);
-        const event = requireEventOwner(eventResult.rows[0], user);
+        // Lock the event before counting booked tickets.
+        const eventResult = await client.query<{ organizer_id: number }>(
+            'SELECT organizer_id FROM events WHERE id = $1 FOR UPDATE',
+            [id]
+        );
+        requireEventOwner(eventResult.rows[0], user);
 
-        let availableSeats = event.available_seats;
+        let availableSeats: number | null = null;
         if (total_seats !== undefined) {
             const tickets = await client.query<{ sold: string | null }>(`
                 SELECT SUM(tickets_booked) AS sold
@@ -102,35 +100,38 @@ const updateSingleEvent = async (id: number, payload: Partial<Parameters<typeof 
 
         const result = await client.query<IEvent>(`
             UPDATE events
-            SET title = $1,
-                description = $2,
-                category = $3,
-                date = $4,
-                location = $5,
-                total_seats = $6,
-                price = $7,
-                available_seats = $8,
+            SET title = COALESCE($1, title),
+                description = COALESCE($2, description),
+                category = COALESCE($3, category),
+                date = COALESCE($4, date),
+                location = COALESCE($5, location),
+                total_seats = COALESCE($6, total_seats),
+                price = COALESCE($7, price),
+                available_seats = COALESCE($8, available_seats),
                 updated_at = clock_timestamp()
             WHERE id = $9
             RETURNING *
         `, [
-            title ?? event.title,
-            description ?? event.description,
-            category ?? event.category,
-            date ?? event.saved_date,
-            location ?? event.location,
-            total_seats ?? event.total_seats,
-            price ?? event.price,
+            title ?? null,
+            description ?? null,
+            category ?? null,
+            date ?? null,
+            location ?? null,
+            total_seats ?? null,
+            price ?? null,
             availableSeats,
             id
         ]);
 
         await client.query('COMMIT');
-        committed = true;
         return result.rows[0]!;
+    } catch (error) {
+        await client.query('ROLLBACK').catch(() => {
+            discardClient = true;
+        });
+        throw error;
     } finally {
-        const reusable = committed || await client.query('ROLLBACK').then(() => true, () => false);
-        client.release(!reusable);
+        client.release(discardClient);
     }
 };
 
@@ -160,14 +161,13 @@ const deleteEvent = async (id: number, user: IAuthUser) => {
     }
 };
 
-const requireEventOwner = <T extends { organizer_id: number }>(event: T | undefined, user: IAuthUser) => {
+const requireEventOwner = (event: { organizer_id: number } | undefined, user: IAuthUser) => {
     if (!event) {
         throw new AppError(404, 'Event not found');
     }
     if (user.role !== 'organizer' || event.organizer_id !== user.id) {
         throw new AppError(403, 'Only the event organizer can manage this event');
     }
-    return event;
 };
 
 export const eventService = {
