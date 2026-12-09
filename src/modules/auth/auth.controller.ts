@@ -24,7 +24,7 @@ const register: RequestHandler = async (req, res, next) => {
 
 const login: RequestHandler = async (req, res, next) => {
     try {
-        const { email, password } = req.body ?? {};
+        const { email, password } = req.body;
 
         const { user, token } = await authService.login(email, password);
 
