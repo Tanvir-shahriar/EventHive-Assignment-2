@@ -1,4 +1,4 @@
-import express, { type Application, type ErrorRequestHandler } from 'express';
+import express, { type Application } from 'express';
 import { authRoute } from './modules/auth/auth.route.js';
 import { eventRoute } from './modules/events/event.route.js';
 import { bookingRoute } from './modules/bookings/booking.route.js';
@@ -37,26 +37,6 @@ app.use(() => {
     throw new AppError(404, 'Route not found');
 });
 
-const handleError: ErrorRequestHandler = (err: unknown, req, res, next) => {
-    if (res.headersSent) {
-        return next(err);
-    }
-
-    if (err instanceof AppError && err.statusCode < 500) {
-        return sendResponse(res, {
-            statusCode: err.statusCode,
-            success: false,
-            message: err.message,
-            errors: err.errors
-        });
-    }
-
-    globalErrorHandler({
-        stack: err instanceof Error ? err.stack ?? err.message : err,
-        message: 'Internal Server Error'
-    }, req, res, next);
-};
-
-app.use(handleError);
+app.use(globalErrorHandler);
 
 export default app;

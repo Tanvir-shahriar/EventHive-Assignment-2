@@ -52,7 +52,7 @@ If PostgreSQL is stopped, start it before the API:
 
 Send `GET http://localhost:3000/` to check that the API is running. Use `http://localhost:3000` as the base URL for the endpoints below. Register an organizer and an attendee, then log in as each to get their tokens. Use the organizer token to create a future event and the attendee token to book it. Send JSON bodies with `Content-Type: application/json`.
 
-**Live deployment URL** — Pending deployment.
+**Live deployment URL** — [EventHive on Vercel](https://eventhivea2-beta.vercel.app/).
 
 **Interview video URL** — Add your link after recording.
 
@@ -559,11 +559,11 @@ Start with the `.route.ts` file to find an endpoint. The route calls a controlle
 - Host PostgreSQL database on **NeonDB**, **Supabase**, or **Aiven**.
 
 ### 3️⃣ Final Submission Checklist
-```text
-✅ GitHub Repo (Public):      https://github.com/yourusername/eventhive-api
-✅ Live Deployment (Public):  https://eventhive-api.onrender.com
-✅ Interview Video (Public):  https://drive.google.com/... or https://youtu.be/...
-```
+
+- [x] Public GitHub repo. [EventHive Assignment 2](https://github.com/Tanvir-shahriar/EventHive-Assignment-2)
+- [x] Public deployment. [EventHive on Vercel](https://eventhivea2-beta.vercel.app/)
+- [ ] Add the public interview video link.
+
 > 💡 **Pro Tips:** Ensure your repository has **at least 10 meaningful commits** showing progressive development. Double-check all links in an incognito window before submitting.
 
 ### 4️⃣ Deadline & Marking
