@@ -5,7 +5,18 @@ import { USER_ROLE, type Role } from '../types/index.js';
 import AppError from '../utils/AppError.js';
 
 const verifyToken: RequestHandler = (req, _res, next) => {
-    const token = req.headers.authorization?.trim().replace(/^Bearer\s+/i, '');
+    var token;
+    var authHeader = req.headers.authorization;
+
+    if (authHeader != undefined && authHeader != null) {
+        var cleanedHeader = authHeader.trim();
+        if (cleanedHeader.toLowerCase().startsWith("bearer ")) {
+            token = cleanedHeader.substring(7).trim();
+        } else {
+            token = cleanedHeader;
+        }
+    }
+
     if (!token) {
         throw new AppError(401, 'Unauthorized access');
     }
