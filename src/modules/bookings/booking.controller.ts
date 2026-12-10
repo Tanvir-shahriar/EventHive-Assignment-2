@@ -2,7 +2,7 @@ import type { RequestHandler } from 'express';
 import AppError from '../../utils/AppError.js';
 import { bookingService } from './booking.service.js';
 
-const MAX_POSTGRES_INTEGER = 2_147_483_647;
+
 
 const createBooking: RequestHandler = async (req, res, next) => {
     try {
@@ -61,9 +61,6 @@ const readBookingInput = (body: unknown) => {
     if (event_id < 1) {
         throw invalidBookingField('event_id', 'Must be at least 1');
     }
-    if (event_id > MAX_POSTGRES_INTEGER) {
-        throw invalidBookingField('event_id', `Must be at most ${MAX_POSTGRES_INTEGER}`);
-    }
 
     if (typeof tickets_booked !== 'number' || !Number.isInteger(tickets_booked)) {
         throw invalidBookingField('tickets_booked', 'Must be an integer');
@@ -71,9 +68,7 @@ const readBookingInput = (body: unknown) => {
     if (tickets_booked < 1) {
         throw invalidBookingField('tickets_booked', 'Must be at least 1');
     }
-    if (tickets_booked > MAX_POSTGRES_INTEGER) {
-        throw invalidBookingField('tickets_booked', `Must be at most ${MAX_POSTGRES_INTEGER}`);
-    }
+
 
     return { event_id, tickets_booked };
 };
@@ -81,7 +76,7 @@ const readBookingInput = (body: unknown) => {
 const readBookingId = (value: unknown) => {
     if (typeof value === 'string' && /^\d+$/.test(value)) {
         const id = Number(value);
-        if (id >= 1 && id <= MAX_POSTGRES_INTEGER) {
+        if (id >= 1) {
             return id;
         }
     }

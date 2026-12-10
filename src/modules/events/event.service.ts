@@ -1,7 +1,7 @@
 import { pool } from '../../db/index.js';
 import type { IAuthUser } from '../../types/index.js';
 import AppError from '../../utils/AppError.js';
-import type { IEvent, payload } from './event.interface.js';
+import type { payload } from './event.interface.js';
 
 const createEvent = async (
     payload: payload,
@@ -9,7 +9,7 @@ const createEvent = async (
 ) => {
     const { title, description, category, date, location, total_seats, price } = payload;
 
-    const result = await pool.query<IEvent>(`
+    const result = await pool.query(`
         INSERT INTO events (
             title, description, category, date, location,
             total_seats, available_seats, price, organizer_id
@@ -22,16 +22,13 @@ const createEvent = async (
 };
 
 const getAllEvents = async () => {
-    const result = await pool.query<IEvent>('SELECT * FROM events ORDER BY created_at DESC, id DESC');
+    const result = await pool.query('SELECT * FROM events ORDER BY created_at DESC, id DESC');
 
     return result.rows;
 };
 
 const getSingleEvent = async (id: number) => {
-    const result = await pool.query<IEvent & {
-        organizer_name: string;
-        organizer_email: string;
-    }>(`
+    const result = await pool.query(`
         SELECT events.*, users.name AS organizer_name, users.email AS organizer_email
         FROM events
         JOIN users ON users.id = events.organizer_id
@@ -57,7 +54,7 @@ const updateSingleEvent = async (id: number, payload: Partial<Parameters<typeof 
 
     try {
         await client.query('BEGIN');
-        const eventResult = await client.query<{ organizer_id: number }>(
+        const eventResult = await client.query(
             'SELECT organizer_id FROM events WHERE id = $1 FOR UPDATE',
             [id]
         );
@@ -78,7 +75,7 @@ const updateSingleEvent = async (id: number, payload: Partial<Parameters<typeof 
             }
         }
 
-        const result = await client.query<IEvent>(`
+        const result = await client.query(`
             UPDATE events
             SET title = COALESCE($1, title),
                 description = COALESCE($2, description),
