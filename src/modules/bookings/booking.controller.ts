@@ -49,7 +49,7 @@ const cancelBooking: RequestHandler = async (req, res, next) => {
 };
 
 const readBookingInput = (body: unknown) => {
-    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    if (typeof body !== 'object' || body === null) {
         throw invalidBookingField('body', 'Must be a JSON object');
     }
 

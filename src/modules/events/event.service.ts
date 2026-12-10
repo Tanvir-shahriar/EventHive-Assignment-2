@@ -1,23 +1,14 @@
 import { pool } from '../../db/index.js';
 import type { IAuthUser } from '../../types/index.js';
 import AppError from '../../utils/AppError.js';
-import type { IEvent } from './event.interface.js';
+import type { IEvent, payload } from './event.interface.js';
 
 const createEvent = async (
-    payload: {
-        title: string;
-        description: string;
-        category: string;
-        date: string;
-        location: string;
-        total_seats: number;
-        price: number;
-    },
+    payload: payload,
     organizerId: number
 ) => {
     const { title, description, category, date, location, total_seats, price } = payload;
 
-    // Use total_seats for both seat counts when the event is created.
     const result = await pool.query<IEvent>(`
         INSERT INTO events (
             title, description, category, date, location,
@@ -30,18 +21,8 @@ const createEvent = async (
     return result.rows[0]!;
 };
 
-const getAllEvents = async (search?: string) => {
-    let sql = 'SELECT * FROM events';
-    const params: string[] = [];
-
-    if (search !== undefined) {
-        sql += " WHERE title ILIKE $1 ESCAPE '!' OR description ILIKE $1 ESCAPE '!'";
-        // Search for %, _, and ! as text.
-        params.push(`%${search.replace(/[!%_]/g, '!$&')}%`);
-    }
-
-    sql += ' ORDER BY created_at DESC, id DESC';
-    const result = await pool.query<IEvent>(sql, params);
+const getAllEvents = async () => {
+    const result = await pool.query<IEvent>('SELECT * FROM events ORDER BY created_at DESC, id DESC');
 
     return result.rows;
 };
@@ -76,7 +57,6 @@ const updateSingleEvent = async (id: number, payload: Partial<Parameters<typeof 
 
     try {
         await client.query('BEGIN');
-        // Lock the event before counting booked tickets.
         const eventResult = await client.query<{ organizer_id: number }>(
             'SELECT organizer_id FROM events WHERE id = $1 FOR UPDATE',
             [id]

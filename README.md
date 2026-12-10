@@ -34,7 +34,7 @@ Use `Content-Type: application/json` for JSON requests. Login returns a JWT in `
 | --- | --- | --- | --- |
 | `POST` | `/api/v1/auth/signup` | Public | `201` Account created |
 | `POST` | `/api/v1/auth/login` | Public | `200` Token and user |
-| `GET` | `/api/v1/events` | Public | `200` Event list |
+| `GET` | `/api/v1/events` | Public | `200` Event list, newest first |
 | `GET` | `/api/v1/events/:id` | Public | `200` Event and organizer |
 | `POST` | `/api/v1/events` | Organizer | `201` Event created |
 | `PATCH` | `/api/v1/events/:id` | Event organizer | `200` Event updated |
@@ -47,7 +47,6 @@ Use `Content-Type: application/json` for JSON requests. Login returns a JWT in `
 
 - Signup takes `name`, `email`, `password`, and an optional `role` (`attendee` by default or `organizer`). Login takes `email` and `password`.
 - Event creation takes `title`, `description`, `category`, `date` (ISO 8601), `location`, `total_seats`, and `price`. To update an event, send at least one of those fields.
-- To search event titles and descriptions, add `?search=typescript` to the event list URL.
 - To book tickets, send `event_id` and `tickets_booked`. To cancel, use the booking ID in the URL.
 
 Successful responses include `success`, `message`, and `data`. Errors include `success: false` and a `message`, with an `errors` array for event and booking field validation.

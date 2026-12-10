@@ -20,14 +20,9 @@ const createEvent: RequestHandler = async (req, res, next) => {
     }
 };
 
-const getAllEvents: RequestHandler = async (req, res, next) => {
+const getAllEvents: RequestHandler = async (_req, res, next) => {
     try {
-        const search = req.query.search;
-        if (search !== undefined && (typeof search !== 'string' || search.includes('\0'))) {
-            throw invalidEventField('search', 'Must be a search string');
-        }
-
-        const result = await eventService.getAllEvents(search);
+        const result = await eventService.getAllEvents();
 
         res.status(200).send({
             success: true,

@@ -13,3 +13,13 @@ export interface IEvent {
     created_at: Date;
     updated_at: Date;
 }
+
+export interface payload {
+    title: string;
+    description: string;
+    category: string;
+    date: string;
+    location: string;
+    total_seats: number;
+    price: number;
+}
