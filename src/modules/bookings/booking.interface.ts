@@ -1,4 +1,4 @@
-export interface IBooking {
+export interface payload {
     id: number;
     event_id: number;
     attendee_id: number;

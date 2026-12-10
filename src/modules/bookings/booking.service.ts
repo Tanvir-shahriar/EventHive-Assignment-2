@@ -1,8 +1,8 @@
 import { pool } from '../../db/index.js';
 import AppError from '../../utils/AppError.js';
-import type { IBooking } from './booking.interface.js';
+import type { payload } from './booking.interface.js';
 
-const createBooking = async (payload: { event_id: number; tickets_booked: number }, attendeeId: number) => {
+const createBooking = async (payload: payload, attendeeId: number) => {
     const { event_id, tickets_booked } = payload;
     const client = await pool.connect();
     let committed = false;
@@ -30,9 +30,6 @@ const createBooking = async (payload: { event_id: number; tickets_booked: number
         if (event.organizer_id === attendeeId) {
             throw new AppError(403, 'Organizers cannot book tickets for their own events');
         }
-        if (event.date.getTime() <= Date.now()) {
-            throw new AppError(400, 'This event has already started');
-        }
         if (event.available_seats < tickets_booked) {
             throw new AppError(400, 'Insufficient available seats for this event');
         }
@@ -43,7 +40,7 @@ const createBooking = async (payload: { event_id: number; tickets_booked: number
             WHERE id = $2
         `, [event.available_seats - tickets_booked, event_id]);
 
-        const result = await client.query<IBooking>(`
+        const result = await client.query(`
             INSERT INTO bookings (event_id, attendee_id, tickets_booked, total_price)
             VALUES ($1, $2, $3, CAST($4 AS numeric) * CAST($3 AS integer))
             RETURNING id, event_id, attendee_id, tickets_booked, total_price, status, created_at, updated_at
@@ -59,11 +56,7 @@ const createBooking = async (payload: { event_id: number; tickets_booked: number
 };
 
 const getAllBookings = async (attendeeId: number) => {
-    const result = await pool.query<Omit<IBooking, 'attendee_id' | 'updated_at'> & {
-        title: string;
-        date: Date;
-        location: string;
-    }>(`
+    const result = await pool.query(`
         SELECT bookings.id, bookings.event_id, events.title, events.date, events.location,
                bookings.tickets_booked, bookings.total_price, bookings.status, bookings.created_at
         FROM bookings
@@ -100,7 +93,7 @@ const cancelBooking = async (id: number, attendeeId: number) => {
         const event = eventResult.rows[0];
 
         // Read the booking after locking its event to see any earlier cancellation.
-        const bookingResult = await client.query<IBooking>('SELECT * FROM bookings WHERE id = $1', [id]);
+        const bookingResult = await client.query('SELECT * FROM bookings WHERE id = $1', [id]);
         const booking = bookingResult.rows[0];
 
         if (!booking) {
@@ -116,7 +109,7 @@ const cancelBooking = async (id: number, attendeeId: number) => {
             throw new AppError(400, 'Bookings cannot be cancelled after the event has started');
         }
 
-        const result = await client.query<IBooking>(`
+        const result = await client.query(`
             UPDATE bookings
             SET status = 'cancelled', updated_at = clock_timestamp()
             WHERE id = $1
