@@ -5,7 +5,7 @@ import { pool } from '../../db/index.js';
 import AppError from '../../utils/AppError.js';
 import type { IUser } from './auth.interface.js';
 
-const register = async (payload: Omit<IUser, 'id'>) => {
+const register = async (payload: IUser) => {
     const { name, email, password, role } = payload;
     const hashedPassword = await bcrypt.hash(password, 10);
 

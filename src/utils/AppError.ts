@@ -3,20 +3,13 @@ export interface IValidationError {
     message: string;
 }
 
-
 export default class AppError extends Error {
-    readonly statusCode: number;
-    readonly errors: IValidationError[] | undefined;
-
     constructor(
-        statusCode: number,
+        readonly statusCode: number,
         message: string,
-        validationErrors?: IValidationError[]
+        readonly errors?: IValidationError[]
     ) {
         super(message);
-
         this.name = 'AppError';
-        this.statusCode = statusCode;
-        this.errors = validationErrors;
     }
 }
