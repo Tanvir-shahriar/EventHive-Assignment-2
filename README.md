@@ -63,4 +63,4 @@ The API returns `400` for invalid input, `401` for missing or invalid credential
 
 TypeScript, Express 5, PostgreSQL, JWT, and bcrypt. The API uses parameterized SQL and transactions to manage seat inventory. The Vercel deployment uses `DATABASE_URL`, `JWT_SECRET`, and `JWT_EXPIRES_IN`. [Vercel configuration](vercel.json)
 
-**Interview video** — Link pending.
+**Interview video** — .

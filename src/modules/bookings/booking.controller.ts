@@ -1,13 +1,17 @@
 import type { RequestHandler } from 'express';
 import AppError from '../../utils/AppError.js';
 import { bookingService } from './booking.service.js';
+import type { payload } from './booking.interface.js';
 
 
 
 const createBooking: RequestHandler = async (req, res, next) => {
     try {
         const payload = readBookingInput(req.body);
-        const result = await bookingService.createBooking(payload, req.user!.id);
+        const result = await bookingService.createBooking(
+            payload as payload,
+            req.user!.id
+        );
 
         res.status(201).send({
             success: true,

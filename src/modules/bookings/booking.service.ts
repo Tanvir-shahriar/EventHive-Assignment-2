@@ -10,7 +10,6 @@ const createBooking = async (payload: payload, attendeeId: number) => {
     try {
         await client.query('BEGIN');
 
-        // Lock the event so only one request can change its seats at a time.
         const eventResult = await client.query<{
             organizer_id: number;
             date: Date;
