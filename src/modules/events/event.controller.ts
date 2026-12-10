@@ -99,7 +99,6 @@ const readEventUpdate = async (body: unknown, id: number, user: IAuthUser) => {
     try {
         return readUpdatedFields(body);
     } catch (error) {
-        // Report missing events or denied access before reporting invalid fields.
         if (error instanceof AppError) {
             await eventService.checkEventOwner(id, user);
         }
@@ -173,7 +172,6 @@ const readEventDate = (value: unknown) => {
     const calendarDate = value.slice(0, 10);
     const midnight = new Date(`${calendarDate}T00:00:00.000Z`);
 
-    // JavaScript can roll impossible calendar dates into the next month.
     const validCalendarDate = Number.isFinite(midnight.getTime()) && midnight.toISOString().slice(0, 10) === calendarDate;
     if (!validCalendarDate || !Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1) {
         throw invalidEventField('date', 'Must be a valid ISO date');

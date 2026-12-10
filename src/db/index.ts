@@ -3,7 +3,6 @@ import { pool } from './pool.js';
 export { pool };
 
 const createSchemaQuery = `
-    -- Keep simultaneous app starts from updating the schema at the same time.
     SELECT pg_advisory_xact_lock(hashtext('eventhive:init-schema'));
 
     CREATE TABLE IF NOT EXISTS users (
@@ -45,7 +44,6 @@ const createSchemaQuery = `
     CREATE INDEX IF NOT EXISTS bookings_event_status_idx ON bookings (event_id, status);
     CREATE INDEX IF NOT EXISTS bookings_attendee_created_idx ON bookings (attendee_id, created_at DESC, id DESC);
 
-    -- Block event deletion while confirmed bookings exist.
     CREATE OR REPLACE FUNCTION prevent_confirmed_event_deletion()
     RETURNS trigger AS $$
     BEGIN

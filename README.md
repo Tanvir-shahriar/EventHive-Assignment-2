@@ -65,4 +65,4 @@ TypeScript, Express 5, PostgreSQL, JWT, and bcrypt. The API uses parameterized S
 
 **Interview video** — .
 1.JWT Authentication Flow - https://drive.google.com/file/d/1Gf0aWsAds5akKatl9wS6basx-Zvmptdf/view?usp=drive_link
-2.Centralized Error Handling -  https://drive.google.com/file/d/13HcJiItsB1hmA3zC1Vu-1kEMzkZfuANZ/view?usp=drive_link
+2.Centralized Error Handling -  https://drive.google.com/file/d/1GHcIKInLxiGoYIzCWjWpjtx_ZjQjCGcC/view?usp=drive_link

@@ -10,7 +10,6 @@ import sendResponse from './utils/sendResponse.js';
 
 const app: Application = express();
 
-// Read JSON request bodies and log incoming requests.
 app.use(logger);
 app.use(express.json());
 
@@ -22,13 +21,11 @@ app.get('/', (_req, res) => {
     });
 });
 
-// Ensure database schema is initialized once before handling API routes.
 app.use('/api/v1', async (_req, _res, next) => {
     await ensureDB();
     next();
 });
 
-// Connect each module to its base URL.
 app.use('/api/v1/auth', authRoute);
 app.use('/api/v1/events', eventRoute);
 app.use('/api/v1/bookings', bookingRoute);

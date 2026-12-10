@@ -91,7 +91,6 @@ const cancelBooking = async (id: number, attendeeId: number) => {
         `, [id, attendeeId]);
         const event = eventResult.rows[0];
 
-        // Read the booking after locking its event to see any earlier cancellation.
         const bookingResult = await client.query('SELECT * FROM bookings WHERE id = $1', [id]);
         const booking = bookingResult.rows[0];
 
